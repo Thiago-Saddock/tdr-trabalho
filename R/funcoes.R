@@ -74,3 +74,15 @@ resumir_categoria_ano <- function(dados_arrumados) {
     ) |> 
     pivot_wider(names_from = ano, values_from = total_ano)
 }
+
+resumir_sazonalidade <- function(dados_arrumados) {
+  dados_arrumados |> 
+    group_by(ano, mes) |> 
+    summarise(media = mean(emprestimos_por_livros, na.rm = TRUE), .groups = "drop")
+}
+
+resumir_ano <- function(dados_arrumados) {
+  dados_arrumados |> 
+    group_by(ano) |> 
+    summarise(media = mean(emprestimos_por_livros, na.rm = TRUE), .groups = "drop")
+}

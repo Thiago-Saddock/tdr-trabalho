@@ -1,0 +1,136 @@
+---
+title: "Empréstimos nas bibliotecas de Curitiba"
+author: "Thiago Saddock"
+lang: pt-BR
+format: 
+  html:
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+
+```{r} 
+#\| label: setup
+
+library(targets) 
+library(dplyr) 
+library(ggplot2) 
+library(knitr)
+
+tar_load(c(conferencia, resumo_sazonal, resumo_ano, dados_arrumados, resumo_cat, resumo_uni, resumo_cat_ano))
+
+
+
+fmt <- function(x) format(x, big.mark = ".", decimal.mark = ",", digits = 2, nsmall = 2)
+
+```
+## 1. Os dados
+
+Os dados deste relatório são de empréstimos das bibliotecas de Curitiba. O cadastro analisado possui 12 unidades e, após a junção, identificou-se que a unidade Capão Raso não apresentou nenhuma medição no período.
+
+A decisão metodológica sobre os meses sem registro (marcados como ausentes) foi tratá-los utilizando o argumento `na.rm = TRUE`. Como a ausência de registro indica provável inatividade da unidade no período, ignorar esses valores garante que a média mensal represente apenas os meses de atividade.
+
+A @tbl-conferencia apresenta os empréstimos totais desses anos.
+
+
+``` {r}
+#| label: tbl-conferencia
+#| tbl-cap: "somas totais anuais de empréstimos."
+
+kable(conferencia$somas, col.names = c("Ano", "Soma Total (Empréstimos)"))
+
+```
+## 2. Sazonalidade
+A @fig-sazonalidade exibe o comportamento da média da medida relativa (empréstimos por biblioteca) ao longo dos meses.
+
+``` {r}
+#| label: fig-sazonalidade
+#| fig-cap: "Média mensal de empréstimos por biblioteca estratificada por ano."
+
+ggplot(resumo_sazonal, aes(x = mes, y = media, group = ano, color = as.factor(ano))) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2) +
+  labs(x = "Mês", y = "Média de Empréstimos (Relativa)", color = "Ano") +
+  theme_minimal()
+
+max_mes <- resumo_sazonal |> arrange(desc(media)) |> pull(mes) |> first()
+min_mes <- resumo_sazonal |> arrange(media) |> pull(mes) |> first()
+
+
+```
+
+Analisando a série, nota-se que, historicamente, o mês com a maior média foi Abril, enquanto o mês com o desempenho mais baixo foi Dezembro. Indicando uma relação com as férias escolares.
+
+## 3. Variação entre 2023 e 2025
+A @tbl-variacao apresenta o resumo anual.
+
+```{r}
+#| label: tbl-variacao
+#| tbl-cap: "Média da medida relativa agregada por ano."
+
+kable(resumo_ano, col.names = c("Ano", "Média Relativa"))
+
+
+# Cálculos da variação
+med_23 <- resumo_ano |> filter(ano == 2023) |> pull(media)
+med_25 <- resumo_ano |> filter(ano == 2025) |> pull(media)
+var_perc <- ((med_25 / med_23) - 1) * 100
+```
+
+Entre o primeiro ano (2023) e o último ano (2025), a média da medida relativa variou `r fmt(var_perc)`%. A comparação utiliza a média (e não a soma total) porque a medida relativa neutraliza diferenças no tamanho da rede, permitindo uma comparação de desempenho justa independentemente de bibliotecas abrirem ou fecharem durante os anos.
+
+##  4. Diferenças entre categorias
+A distribuição dos dados por categoria pode ser vista na @fig-categorias, com os resumos agregados na @tbl-categorias.
+
+```{r}
+#| label: fig-categorias
+#| fig-cap: "Distribuição (boxplot) da medida relativa por categoria das unidades."
+
+ggplot(dados_arrumados, aes(x = vinculo, y = emprestimos_por_livros, fill = vinculo)) +
+  geom_boxplot() +
+  labs(x = "Categoria", y = "Empréstimos por livros") +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+cat_max <- resumo_cat |> arrange(desc(media_mensal )) |> pull(vinculo) |> first()
+cat_min <- resumo_cat |> arrange(media_mensal ) |> pull(vinculo) |> first()
+```
+
+
+```{r}
+#| label: tbl-categorias
+#| tbl-cap: "Médias da medida relativa por categoria."
+
+tabela_cat_simples <- resumo_cat |> select(vinculo, media_mensal )
+kable(tabela_cat_simples, col.names = c("Vinculo", "Média Mensal Relativa"))
+```
+O vinculo com o maior desempenho médio mensal foi `r cat_max`, enquanto o menor foi `r cat_min`.
+
+## 5. Resumos Históricos
+Abaixo estão detalhados os resultados globais por Unidade (@tbl-resumo-uni) e a totalização anual por Categoria (@tbl-resumo-cat-ano).
+
+```{r}
+#| label: tbl-resumo-uni
+#| tbl-cap: "Resumo consolidado de todas as unidades ordenado pela média mensal relativa."
+
+kable(resumo_uni, col.names = c("Código", "Nome", "Categoria", "Meses Ativos", "Total no Ano", "Média Mensal Relativa"))
+```
+
+```{r}
+#| label: tbl-resumo-cat-ano
+#| tbl-cap: "Soma anual de empréstimos por categoria ao longo dos três anos."
+
+kable(resumo_cat_ano)
+```
+
+
+
+
+
+
+
+
+

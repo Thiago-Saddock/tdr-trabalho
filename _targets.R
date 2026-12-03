@@ -31,5 +31,8 @@ list(
   tar_target(resumo_cat, resumir_categoria(dados_arrumados)),
   tar_target(resumo_cat_ano, resumir_categoria_ano(dados_arrumados)),
   
+  tar_target(resumo_sazonal, resumir_sazonalidade(dados_arrumados)),
+  tar_target(resumo_ano, resumir_ano(dados_arrumados)),
+  
   tar_quarto(relatorio, "relatorio.qmd")
 )
