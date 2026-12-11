@@ -5,7 +5,8 @@ library(tarchetypes)
 tar_source("R/funcoes.R")
 
 tar_option_set(
-  packages = c("readr", "dplyr", "tidyr", "purrr", "ggplot2")
+  packages = c("readr", "dplyr", "tidyr", "purrr", "ggplot2", "targets",
+               "tarchetypes", "knitr")
 )
 
 list(
